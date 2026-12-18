@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>اعرف نباتك</title>
+<style>
+:root {
+  --bg: #faf6ee;
+  --surface: #ffffff;
+  --ink: #2b3326;
+  --muted: #6b6a5e;
+  --green: #4b6a3e;
+  --green-dark: #35492c;
+  --sand: #c9a876;
+  --sand-light: #f1e6d0;
+  --border: #e3dcc8;
+  --danger: #a84a3a;
+  --badge-local-bg: #e3edd9;
+  --badge-local-fg: #35492c;
+  --badge-web-bg: #dce8f0;
+  --badge-web-fg: #2a4b63;
+  --badge-none-bg: #f1e6d0;
+  --badge-none-fg: #7a5a2a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c201a;
+    --surface: #262b22;
+    --ink: #eef0e6;
+    --muted: #a8ab9c;
+    --green: #86b36e;
+    --green-dark: #a3cf8b;
+    --sand: #d8b98a;
+    --sand-light: #32352a;
+    --border: #3a3f32;
+    --danger: #e08a78;
+    --badge-local-bg: #2c3a26;
+    --badge-local-fg: #bfe3a3;
+    --badge-web-bg: #233746;
+    --badge-web-fg: #a9cfe8;
+    --badge-none-bg: #3a2f1c;
+    --badge-none-fg: #e3c389;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Tajawal', 'Noto Kufi Arabic', Tahoma, Arial, sans-serif;
+  direction: rtl;
+  line-height: 1.7;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 48px; }
+header.hero { text-align: center; margin-bottom: 28px; }
+header.hero .leaf { font-size: 2.4rem; display: inline-block; margin-bottom: 6px; }
+h1 {
+  font-size: clamp(2rem, 6vw, 2.8rem);
+  font-weight: 700;
+  color: var(--green-dark);
+  margin: 0 0 6px;
+}
+header.hero p { color: var(--muted); margin: 0; font-size: 1rem; }
+
+.search-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(43,51,38,0.06);
+  margin-bottom: 22px;
+}
+.search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+#plant-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 13px 16px;
+  font-size: 1.05rem;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+}
+#plant-input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(75,106,62,0.2);
+}
+button {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:active { transform: scale(0.97); }
+.btn-search { background: var(--green); color: #fff; }
+.btn-search:hover { background: var(--green-dark); }
+.btn-search:disabled { opacity: .6; cursor: not-allowed; }
+.btn-clear { background: var(--sand-light); color: var(--ink); border: 1.5px solid var(--border); }
+.btn-clear:hover { opacity: .8; }
+
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip {
+  background: var(--sand-light);
+  color: var(--green-dark);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip:hover { background: var(--sand); color: var(--ink); }
+
+#result-area { min-height: 40px; }
+
+/* مؤشر التحميل */
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  padding: 18px 4px;
+}
+.spinner {
+  width: 20px; height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  flex: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.plant-title { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; flex-wrap: wrap; }
+.plant-title h2 { font-size: 1.8rem; color: var(--green-dark); margin: 0; }
+.plant-title .sci { color: var(--muted); font-size: .95rem; font-style: italic; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.badge-local { background: var(--badge-local-bg); color: var(--badge-local-fg); }
+.badge-web { background: var(--badge-web-bg); color: var(--badge-web-fg); }
+.badge-none { background: var(--badge-none-bg); color: var(--badge-none-fg); }
+
+.web-warning {
+  background: var(--sand-light);
+  border: 1px solid var(--sand);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: .85rem;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+.cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (max-width: 560px) { .cards-grid { grid-template-columns: 1fr; } }
+
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  min-width: 0;
+}
+.info-card .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.info-card .icon { font-size: 1.3rem; }
+.info-card h3 { font-size: 1rem; margin: 0; color: var(--green-dark); }
+.info-card p, .info-card ul { margin: 0; color: var(--ink); font-size: .95rem; }
+.info-card ul { padding-inline-start: 20px; }
+.info-card li { margin-bottom: 4px; }
+.missing-note { color: var(--muted); font-style: italic; font-size: .9rem; }
+
+.wiki-row { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wiki-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green); color: #fff; text-decoration: none;
+  padding: 11px 18px; border-radius: 12px; font-weight: 700; font-size: .95rem;
+}
+.wiki-link:hover { background: var(--green-dark); }
+.wiki-note { font-size: .85rem; color: var(--muted); }
+
+.fallback-alert {
+  background: var(--sand-light);
+  border: 1px solid var(--sand);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 14px;
+  font-size: .9rem;
+  color: var(--ink);
+}
+.error-alert {
+  background: var(--badge-none-bg);
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  font-size: .9rem;
+  color: var(--ink);
+}
+
+.not-found {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.not-found .icon-big { font-size: 2rem; margin-bottom: 8px; }
+.not-found p { color: var(--muted); margin: 6px 0 14px; }
+
+footer {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--muted);
+  font-size: .82rem;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="leaf">🌿</div>
+    <h1>اعرف نباتك</h1>
+    <p>اكتب اسم نبتة، أو اختر واحدة من الاقتراحات. إن لم تكن محفوظة محليًا، يبحث الموقع عنها تلقائيًا عبر ويكيبيديا العربية</p>
+  </header>
+
+  <section class="search-panel">
+    <div class="search-row">
+      <input id="plant-input" type="text" placeholder="اكتب اسم النبتة هنا... مثل: صبار" autocomplete="off" />
+      <button class="btn-search" id="btn-search">ابحث</button>
+      <button class="btn-clear" id="btn-clear">مسح</button>
+    </div>
+    <div class="suggestions" id="suggestions"></div>
+  </section>
+
+  <div id="result-area"></div>
+
+  <footer>
+    هذه المعلومات إرشادية عامة (محلية أو مستخرجة آليًا من الإنترنت) وتحتاج إلى مراجعة ميدانية قبل الزراعة الفعلية.
+    روابط ويكيبيديا العربية تقود إلى مصادر خارجية خارج نطاق هذا الموقع.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===================================================================
+  // نسخة احتياطية محلية في الواجهة (Fallback) — تُستخدم فورًا إن وُجدت،
+  // وتبقى صالحة للعرض حتى لو انقطع الاتصال بالخادم الخلفي كليًا.
+  // ===================================================================
+  const PLANTS_DB = [
+    { names: ["زيتون", "شجرة الزيتون", "الزيتون"], displayName: "الزيتون", scientific: "Olea europaea",
+      definition: "الزيتون شجرة دائمة الخضرة معمّرة تنتمي للفصيلة الزيتونية، وتُعد من أكثر الأشجار ارتباطًا بهوية بلاد الشام وحوض البحر المتوسط. تُقطف ثمارها في الخريف وتُعصر لإنتاج زيت الزيتون البكر، أو تُخلّل خضراء وسوداء.",
+      origin: "موطنها الأصلي حوض البحر المتوسط وبلاد الشام ومناطق من شمال أفريقيا وغرب آسيا.",
+      plantingTime: "أفضل وقت للغرس أواخر الشتاء وبداية الربيع (فبراير-أبريل)، أو الخريف (أكتوبر-نوفمبر).",
+      care: ["ري معتدل؛ تتحمل الجفاف بعد التأسيس", "شمس كاملة طوال اليوم", "تربة جيدة الصرف ولو صخرية", "تسميد خفيف بالكمبوست في الربيع", "تقليم سنوي خفيف بعد الحصاد"],
+      wikiSlug: "زيتون" },
+    { names: ["فول", "الفول", "فول بلدي"], displayName: "الفول", scientific: "Vicia faba",
+      definition: "الفول نبات بقولي حولي يُزرع من أجل بذوره الغنية بالبروتين، ويُستهلك طازجًا أو مجففًا.",
+      origin: "يعود أصله إلى غرب آسيا وشرق البحر المتوسط.",
+      plantingTime: "يُزرع في الخريف (أواخر أكتوبر-منتصف نوفمبر) ليُحصد في أواخر الشتاء وبداية الربيع.",
+      care: ["ري منتظم خاصة وقت التزهير", "شمس كاملة أو نصف ظل خفيف", "تربة طينية جيدة الصرف", "تسميد نيتروجيني خفيف فقط"],
+      wikiSlug: "فول" },
+    { names: ["قمح", "القمح", "حنطة"], displayName: "القمح", scientific: "Triticum",
+      definition: "القمح نجيلي حولي من أهم محاصيل الحبوب في العالم، تُطحن بذوره لإنتاج الدقيق.",
+      origin: "يعود أصله إلى منطقة الهلال الخصيب في الشرق الأوسط.",
+      plantingTime: "يُزرع في الخريف (نوفمبر-ديسمبر) ويُحصد في أواخر الربيع.",
+      care: ["يعتمد على مياه الأمطار مع ري تكميلي", "شمس كاملة طوال النمو", "تربة عميقة جيدة الصرف", "تسميد فوسفاتي ونيتروجيني خفيف"],
+      wikiSlug: "قمح" },
+    { names: ["زعتر", "الزعتر", "صعتر"], displayName: "الزعتر", scientific: "Thymus / Origanum syriacum",
+      definition: "الزعتر نبات عشبي عطري معمّر، تُستخدم أوراقه كتوابل وله استخدامات شعبية لتخفيف السعال.",
+      origin: "موطنه شرق البحر المتوسط وبلاد الشام، ينمو برّيًا في الجبال.",
+      plantingTime: "يُفضَّل الغرس في الربيع (مارس-أبريل).",
+      care: ["ري خفيف ومتباعد", "شمس كاملة لنكهة أقوى", "تربة خفيفة كلسية أو صخرية", "بلا تسميد تقريبًا"],
+      wikiSlug: "زعتر" },
+    { names: ["ليمون", "شجرة الليمون", "الليمون"], displayName: "الليمون", scientific: "Citrus limon",
+      definition: "الليمون شجرة حمضيات دائمة الخضرة تنتج ثمارًا حامضة غنية بفيتامين سي.",
+      origin: "يعود أصله إلى جنوب شرق آسيا، وانتشر في حوض البحر المتوسط.",
+      plantingTime: "أفضل وقت للغرس الربيع (مارس-مايو).",
+      care: ["ري منتظم بلا تجمّع ماء", "شمس كاملة ومكان محمي من الرياح", "تربة جيدة الصرف خفيفة الحموضة", "تسميد دوري نيتروجيني"],
+      wikiSlug: "ليمون" },
+    { names: ["نعناع", "النعناع", "نعنع"], displayName: "النعناع", scientific: "Mentha",
+      definition: "النعناع عشب عطري معمّر سريع الانتشار، يُستخدم في الشاي والسلطات.",
+      origin: "موطنه أوروبا وحوض البحر المتوسط.",
+      plantingTime: "يُزرع في الربيع (مارس-أبريل).",
+      care: ["ري منتظم؛ يحب الرطوبة", "شمس جزئية في المناطق الحارة", "يُفضَّل زراعته في أصيص لمنع انتشاره", "تسميد خفيف شهريًا"],
+      wikiSlug: "نعناع" }
+  ];
+
+  const QUICK_SUGGESTIONS = ["زيتون", "فول", "قمح", "زعتر", "ليمون", "نعناع"];
+
+  const input = document.getElementById("plant-input");
+  const btnSearch = document.getElementById("btn-search");
+  const btnClear = document.getElementById("btn-clear");
+  const suggestionsEl = document.getElementById("suggestions");
+  const resultArea = document.getElementById("result-area");
+
+  QUICK_SUGGESTIONS.forEach((name) => {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.type = "button";
+    chip.textContent = name;
+    chip.addEventListener("click", () => {
+      input.value = name;
+      doSearch(name);
+    });
+    suggestionsEl.appendChild(chip);
+  });
+
+  function normalize(str) {
+    return (str || "")
+      .trim()
+      .replace(/[إأآا]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+  }
+
+  function findLocal(query) {
+    const q = normalize(query);
+    if (!q) return null;
+    return PLANTS_DB.find((plant) =>
+      plant.names.some((n) => normalize(n) === q || normalize(n).includes(q) || q.includes(normalize(n)))
+    ) || null;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fieldOrMissing(value, label) {
+    if (value === null || value === undefined || value === "") {
+      return `<p class="missing-note">لم يتم العثور على معلومة "${escapeHtml(label)}" تلقائيًا؛ يُرجى مراجعة المصدر مباشرة.</p>`;
+    }
+    return `<p>${escapeHtml(value)}</p>`;
+  }
+
+  function careListOrMissing(care) {
+    if (!care || !care.length) {
+      return `<p class="missing-note">لم يتم العثور على نقاط عناية محددة تلقائيًا؛ يُرجى مراجعة المصدر مباشرة.</p>`;
+    }
+    return `<ul>${care.map((c) => "<li>" + escapeHtml(c) + "</li>").join("")}</ul>`;
+  }
+
+  function badgeFor(source, extractionMethod) {
+    if (source === "محلي") return `<span class="badge badge-local">📁 مصدر محلي محفوظ</span>`;
+    if (source === "ويب") {
+      if (extractionMethod === "gemini") {
+        return `<span class="badge badge-web">🤖 ويكيبيديا + تلخيص Gemini</span>`;
+      }
+      return `<span class="badge badge-web">🌐 نتيجة بحث ويب (استخراج كلمات مفتاحية)</span>`;
+    }
+    return `<span class="badge badge-none">❓ لم يتم العثور على مقالة مطابقة</span>`;
+  }
+
+  function renderResult(data) {
+    const wikiUrl = data.wikiUrl;
+    const isWeb = data.source === "ويب";
+    const isLocal = data.source === "محلي";
+
+    let html = `
+      <div class="plant-title">
+        <h2>${escapeHtml(data.displayName)}</h2>
+        ${data.scientific ? `<span class="sci">${escapeHtml(data.scientific)}</span>` : ""}
+        ${badgeFor(data.source, data.extractionMethod)}
+      </div>
+    `;
+
+    if (isWeb) {
+      const warningText = data.extractionMethod === "gemini"
+        ? "⚠️ هذه المعلومات لخّصها نموذج ذكاء اصطناعي (Gemini) اعتمادًا على نص مقالة ويكيبيديا العربية فقط، وقد تحتوي أخطاء أو تبسيطًا؛ راجعها قبل الاعتماد عليها في الزراعة الفعلية."
+        : "⚠️ هذه المعلومات استُخرجت آليًا (بالكلمات المفتاحية) من مقالة ويكيبيديا العربية وتحتاج إلى مراجعة قبل الاعتماد عليها في الزراعة الفعلية.";
+      html += `<div class="web-warning">${warningText}</div>`;
+    }
+
+    if (isLocal || isWeb) {
+      html += `
+        <div class="cards-grid">
+          <div class="info-card">
+            <div class="card-head"><span class="icon">📖</span><h3>تعريف النبتة</h3></div>
+            ${fieldOrMissing(data.definition, "تعريف النبتة")}
+          </div>
+          <div class="info-card">
+            <div class="card-head"><span class="icon">🌍</span><h3>المكان الأصلي</h3></div>
+            ${fieldOrMissing(data.origin, "المكان الأصلي")}
+          </div>
+          <div class="info-card">
+            <div class="card-head"><span class="icon">📅</span><h3>وقت الزراعة</h3></div>
+            ${fieldOrMissing(data.plantingTime, "وقت الزراعة")}
+          </div>
+          <div class="info-card">
+            <div class="card-head"><span class="icon">💧</span><h3>طرق العناية</h3></div>
+            ${careListOrMissing(data.care)}
+          </div>
+        </div>
+        <div class="wiki-row">
+          <a class="wiki-link" href="${wikiUrl}" target="_blank" rel="noopener">📚 فتح صفحة ويكيبيديا العربية</a>
+          <span class="wiki-note">يفتح في تبويب جديد${data.wikiVerified ? "" : " — رابط بحث عام، تحقق من التطابق"}</span>
+        </div>
+      `;
+    } else {
+      // source === "غير موجود"
+      html += `
+        <div class="not-found">
+          <div class="icon-big">🔍🌱</div>
+          <p><strong>"${escapeHtml(data.query)}"</strong> غير موجودة في قاعدة البيانات المحلية، ولم يُعثر على مقالة مطابقة واضحة في ويكيبيديا العربية.</p>
+          <a class="wiki-link" href="${wikiUrl}" target="_blank" rel="noopener">📚 ابحث في ويكيبيديا العربية</a>
+          <div class="fallback-alert">⚠️ هذا رابط بحث تلقائي وليس رابطًا مباشرًا لمقالة محددة؛ تحقّق من مطابقة الصفحة للنبتة المقصودة.</div>
+        </div>
+      `;
+    }
+
+    resultArea.innerHTML = html;
+  }
+
+  function renderLoading() {
+    resultArea.innerHTML = `
+      <div class="loading-row">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>جارٍ البحث في الإنترنت عن هذه النبتة...</span>
+      </div>
+    `;
+  }
+
+  function renderNetworkError(query) {
+    const searchUrl = "https://ar.wikipedia.org/wiki/Special:Search?search=" + encodeURIComponent(query);
+    resultArea.innerHTML = `
+      <div class="error-alert">
+        ⚠️ تعذّر الاتصال بالخادم الخلفي حاليًا (قد يكون غير متصل بالإنترنت أو متوقفًا). البحث المحلي يبقى متاحًا دائمًا للنباتات الستة المقترحة أعلاه.
+      </div>
+      <div class="not-found">
+        <div class="icon-big">📡</div>
+        <p>يمكنك تجربة البحث يدويًا في ويكيبيديا العربية مباشرة:</p>
+        <a class="wiki-link" href="${searchUrl}" target="_blank" rel="noopener">📚 ابحث في ويكيبيديا العربية</a>
+      </div>
+    `;
+  }
+
+  async function searchBackend(query) {
+    const res = await fetch("/api/plant-search?q=" + encodeURIComponent(query));
+    if (res.status >= 500) {
+      // الخادم تعذّر عليه الوصول للإنترنت/ويكيبيديا
+      const body = await res.json().catch(() => null);
+      return {
+        source: "غير موجود",
+        query,
+        displayName: query,
+        definition: null, origin: null, plantingTime: null, care: null,
+        wikiUrl: body?.wikiUrl || "https://ar.wikipedia.org/wiki/Special:Search?search=" + encodeURIComponent(query),
+        wikiVerified: false,
+        serverError: true
+      };
+    }
+    if (!res.ok) throw new Error("bad-response-" + res.status);
+    return res.json();
+  }
+
+  async function doSearch(rawQuery) {
+    const query = (rawQuery !== undefined ? rawQuery : input.value).trim();
+    if (!query) {
+      resultArea.innerHTML = "";
+      return;
+    }
+
+    // 1) تحقق فوري من القائمة المحلية في الواجهة نفسها (بلا أي تأخير شبكة)
+    const local = findLocal(query);
+    if (local) {
+      renderResult({
+        source: "محلي",
+        query,
+        displayName: local.displayName,
+        scientific: local.scientific,
+        definition: local.definition,
+        origin: local.origin,
+        plantingTime: local.plantingTime,
+        care: local.care,
+        wikiUrl: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(local.wikiSlug || local.displayName),
+        wikiVerified: true
+      });
+      return;
+    }
+
+    // 2) غير موجودة محليًا → ابحث عبر الخادم الخلفي (الذي بدوره يبحث في
+    //    ويكيبيديا العربية عبر MediaWiki API، مع ذاكرة تخزين مؤقت خاصة به)
+    btnSearch.disabled = true;
+    renderLoading();
+    try {
+      const data = await searchBackend(query);
+      renderResult(data);
+    } catch (err) {
+      console.error(err);
+      renderNetworkError(query);
+    } finally {
+      btnSearch.disabled = false;
+    }
+  }
+
+  btnSearch.addEventListener("click", () => doSearch());
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+  btnClear.addEventListener("click", () => {
+    input.value = "";
+    resultArea.innerHTML = "";
+    input.focus();
+  });
+})();
+</script>
+</body>
+</html>
